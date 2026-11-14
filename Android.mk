@@ -1,18 +1,10 @@
-# Copyright 2016 The Android Open Source Project
-# Copyright 2016 TeamHacklG
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-# http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# Device-specific modules for the unified Vee3 tree.
 
-ifeq ($(TARGET_DEVICE),vee3)
-include $(call all-makefiles-under,$(call my-dir))
-endif
+# Vee3 LP5521 Home RGB light HAL.
+include device/lge/vee3/native-lights/Android.mk
+
+# Runtime identification of the Vee3 SKU from real device/firmware data.
+include device/lge/vee3/init/Android.mk
+
+# Vee3 legacy RIL request/indication compatibility.
+include device/lge/vee3/radio-compat/Android.mk

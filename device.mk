@@ -45,3 +45,21 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.sf.lcd_density="120" \
     ro.screen.layout="normal"
+
+# Vee3 LP5521 Home RGB light HAL.
+$(call inherit-product, device/lge/vee3/native-lights/product.mk)
+
+# CAD audio backend.
+$(call inherit-product, device/lge/vee3/audio.mk)
+
+# Oreo HIDL transports and Vee3 connectivity backends.
+$(call inherit-product, device/lge/vee3/connectivity/product.mk)
+
+# Vee3 legacy RIL request/indication compatibility.
+include device/lge/vee3/radio-compat/product.mk
+
+# Vee3 legacy camera and Oreo provider.
+$(call inherit-product, device/lge/vee3/native-camera/product.mk)
+
+# Host preopt, collector selection and early graphics startup.
+$(call inherit-product, device/lge/vee3/boot/product.mk)

@@ -88,3 +88,9 @@ service vee3ds /system/bin/sh /init.vee3ds.sh
     class main
     user root
     oneshot
+
+# Vee3 v7: request graphics after system properties and binder managers load.
+# The ramdisk property scopes this request without relying on build.prop at queue time.
+on post-fs && property:ro.lge.boot.graphics_early=1
+    start configstore-hal-1-0
+    start surfaceflinger

@@ -16,10 +16,31 @@
 
 # inherit from the proprietary things
 include device/lge/msm7x27a-common/BoardConfigCommon.mk
-include vendor/lge/vee3/BoardConfigVendor.mk
+# Vee3 WCN1314/Volans configuration, restored independently of display policy.
+BOARD_HAVE_BLUETOOTH := true
+BOARD_HAS_QCOM_WLAN := true
+BOARD_WLAN_DEVICE := qcwcn
+WPA_SUPPLICANT_VERSION := VER_0_8_X
+BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_qcwcn
+BOARD_HOSTAPD_DRIVER := NL80211
+BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_qcwcn
+WIFI_DRIVER_MODULE_PATH := /system/lib/modules/wlan.ko
+WIFI_DRIVER_MODULE_NAME := wlan
+# Lineage 15.1 otherwise installs modules under vendor/lib/modules.
+NEED_KERNEL_MODULE_SYSTEM := true
+WIFI_DRIVER_MODULE_ARG :=
+WIFI_DRIVER_FW_PATH_STA := sta
+WIFI_DRIVER_FW_PATH_AP := ap
+WIFI_DRIVER_FW_PATH_P2P := p2p
+WIFI_DRIVER_FW_PATH_PARAM := /data/misc/wifi/fwpath
+DEVICE_MANIFEST_FILE := device/lge/vee3/connectivity/manifest.xml
 
 # Kernel
 BOARD_KERNEL_CMDLINE := androidboot.hardware=vee3 androidboot.selinux=permissive
+ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+BOARD_KERNEL_CMDLINE += user_debug=8
+endif
 TARGET_KERNEL_CONFIG := lineage_vee3_defconfig
 
 # Partitions
@@ -58,9 +79,32 @@ TARGET_RECOVERY_DENSITY := mdpi
 TARGET_UNIFIED_DEVICE := true
 TARGET_OTA_ASSERT_DEVICE := E425,E430,E431,E435,vee3
 
-# Set Device in init based on baseband
+# Runtime SKU and installed firmware identification in init.
 TARGET_INIT_VENDOR_LIB := libinit_vee3
-TARGET_LIBINIT_DEFINES_FILE := device/lge/vee3/init/init_vee3.cpp
 
 # Audio
-NEW_INPUT_AUDIO_HAL := true
+
+# Vee3 OTA identity fallback for legacy TWRP.
+TARGET_RELEASETOOLS_EXTENSIONS := device/lge/vee3/releasetools
+
+# Vee3 camera HAL1 and its dedicated Oreo device manifest.
+ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+USE_DEVICE_SPECIFIC_CAMERA := true
+# HAL1 is exposed by the Oreo provider; cameraserver stays separate.
+TARGET_HAS_LEGACY_CAMERA_HAL1 := false
+DEVICE_MANIFEST_FILE := device/lge/vee3/native-camera/manifest.xml
+endif
+
+# Vee3 userdebug: build boot image and system_server OAT on the host.
+ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+WITH_DEXPREOPT := true
+# V7: preopt eligible installed system APKs on the host.
+WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := false
+# Keep classes.dex available if a legacy runtime rejects a precompiled artifact.
+DEX_PREOPT_DEFAULT := nostripping
+endif
+
+# The existing Lineage bootanimation.zip module installs this prepacked asset.
+ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+TARGET_BOOTANIMATION := device/lge/vee3/boot/bootanimation.zip
+endif
