@@ -1,0 +1,5 @@
+# Request the stock native animation after /system is mounted.
+# bootanimation_main waits for SurfaceFlinger before creating any EGL surface.
+# start is non-blocking and does not restart an already running service.
+on post-fs && property:ro.debuggable=1
+    start bootanim
