@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- RGB notification=1, RGB battery=2, hardware pulse=8, battery LED=64. -->
+    <integer name="config_deviceLightCapabilities">75</integer>
+</resources>

@@ -1,0 +1,11 @@
+# LP5521 is built into the Vee3 kernel and probes before Android init.
+# The light@2.0 service runs as system. Do not make these nodes world writable.
+on post-fs
+    chown system system /sys/class/leds/R/brightness
+    chown system system /sys/class/leds/G/brightness
+    chown system system /sys/class/leds/B/brightness
+    chmod 0660 /sys/class/leds/R/brightness
+    chmod 0660 /sys/class/leds/G/brightness
+    chmod 0660 /sys/class/leds/B/brightness
+    chown system system /sys/devices/platform/i2c-gpio.6/i2c-6/6-0032/led_blink
+    chmod 0660 /sys/devices/platform/i2c-gpio.6/i2c-6/6-0032/led_blink
