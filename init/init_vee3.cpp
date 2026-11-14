@@ -32,7 +32,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -44,9 +46,14 @@
 #include <string>
 #include <vector>
 
+#include <android-base/logging.h>
+#include <android-base/properties.h>
+
 #include "vendor_init.h"
 #include "property_service.h"
-#include "log.h"
+
+using android::base::GetProperty;
+using android::init::property_set;
 
 namespace {
 
@@ -86,11 +93,11 @@ void inspect(const std::string& text, bool firmware, Evidence* evidence) {
             end += 2;
         } else if (firmware && end < text.size() &&
                    isalpha(static_cast<unsigned char>(text[end])) && pair_at(text, end + 1, 'A', 'T')) {
-            model += static_cast<char>(tolower(static_cast<unsigned char>(text[end])));
+            model += static_cast<char>(toupper(static_cast<unsigned char>(text[end])));
             end += 3;
         } else if (end < text.size() && isalpha(static_cast<unsigned char>(text[end]))) {
             if (end + 1 < text.size() && isalnum(static_cast<unsigned char>(text[end + 1]))) continue;
-            model += static_cast<char>(tolower(static_cast<unsigned char>(text[end])));
+            model += static_cast<char>(toupper(static_cast<unsigned char>(text[end])));
             ++end;
         }
         if (end < text.size() && isalnum(static_cast<unsigned char>(text[end]))) continue;
@@ -251,7 +258,7 @@ void inspect_modem(const std::string& path, std::set<dev_t>* seen, Evidence* evi
     }
     close(fd);
     if (!complete) {
-        NOTICE("Vee3: modem identity scan incomplete; keeping this source untrusted\n");
+        LOG(WARNING) << "Vee3: modem identity scan incomplete; keeping this source untrusted";
         return;
     }
     inspect(printable, true, &local);
@@ -264,7 +271,7 @@ void override_property(const char* name, const std::string& value) {
     prop_info* property = const_cast<prop_info*>(__system_property_find(name));
     int result = property ? __system_property_update(property, value.c_str(), value.size()) :
         __system_property_add(name, strlen(name), value.c_str(), value.size());
-    if (result != 0) ERROR("Vee3: unable to publish property %s\n", name);
+    if (result != 0) LOG(ERROR) << "Vee3: unable to publish property " << name;
 }
 
 }  // namespace
@@ -275,7 +282,7 @@ void vendor_load_properties() {
     const char* boot_keys[] = {"ro.boot.model", "ro.boot.product.model", "ro.boot.lge.model",
         "ro.boot.lge_model_name", "ro.boot.hardware.sku"};
     for (size_t i = 0; i < sizeof(boot_keys) / sizeof(boot_keys[0]); ++i)
-        inspect(property_get(boot_keys[i]), false, &evidence);
+        inspect(GetProperty(boot_keys[i], ""), false, &evidence);
     std::istringstream command_line(read_text("/proc/cmdline", 8192));
     std::string token;
     while (command_line >> token) {
@@ -299,7 +306,7 @@ void vendor_load_properties() {
     }
     if (evidence.models.empty()) {
         Evidence reported;
-        inspect(property_get("gsm.version.baseband"), true, &reported);
+        inspect(GetProperty("gsm.version.baseband", ""), true, &reported);
         if (!reported.models.empty()) {
             evidence = reported;
             source = "baseband_property";
@@ -308,12 +315,14 @@ void vendor_load_properties() {
     std::string model = resolve(evidence);
     std::string status = !model.empty() ? "detected" :
         evidence.models.empty() ? "not_found" : "ambiguous";
-    // Product properties already exist here on CM 14.1. Update them in init;
+    // Product properties already exist here on Oreo. Update them in init;
     // a later shell setprop cannot replace an existing read-only property.
     override_property("ro.product.device", "vee3");
     override_property("ro.product.model", model.empty() ? "LG Optimus L3 II" : model);
     override_property("ro.lge.variant.source", source);
     override_property("ro.lge.variant.status", status);
+    override_property("ro.lge.baseband.source", GetProperty("gsm.version.baseband", "").empty()
+        ? "unavailable" : "existing_property");
     if (!model.empty()) {
         // Preserve the original DT's dual-SIM rule. Do not erase existing
         // persistent radio settings on single-SIM or unknown variants.
@@ -322,9 +331,12 @@ void vendor_load_properties() {
             property_set("persist.multisim.config", "dsds");
             override_property("ro.multi.rild", "true");
         }
-        if (evidence.versions.size() == 1 && property_get("gsm.version.baseband").empty())
-            property_set("gsm.version.baseband", evidence.versions.begin()->c_str());
+        if (evidence.versions.size() == 1 && GetProperty("gsm.version.baseband", "").empty()) {
+            const uint32_t result = property_set("gsm.version.baseband", *evidence.versions.begin());
+            override_property("ro.lge.baseband.source", result == 0 ? source : "publish_failed");
+        }
     }
-    NOTICE("Vee3: model=%s source=%s status=%s\n",
-        model.empty() ? "unknown" : model.c_str(), source.c_str(), status.c_str());
+    LOG(INFO) << "Vee3: model=" << (model.empty() ? "unknown" : model)
+              << " source=" << source << " status=" << status
+              << " firmware_candidates=" << evidence.versions.size();
 }
