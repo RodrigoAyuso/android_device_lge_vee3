@@ -1,0 +1,4 @@
+# Select the device-specific adapter after system/data mount, before class main.
+# Keep the original proprietary RIL intact as the adapter's real backend.
+on post-fs-data
+    setprop rild.libpath /system/lib/libril_vee3_compat.so

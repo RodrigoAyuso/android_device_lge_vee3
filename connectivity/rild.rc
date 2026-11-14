@@ -1,0 +1,6 @@
+# Vee3 userdebug: kernel 3.4 has no ambient capabilities. The existing CM14
+# daemon also ran as root. Keep the Oreo HIDL executable and service name.
+service ril-daemon /vendor/bin/hw/rild
+    class main
+    user root
+    group radio cache inet misc audio log readproc wakelock
