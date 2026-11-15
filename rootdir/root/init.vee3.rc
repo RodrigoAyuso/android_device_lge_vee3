@@ -15,6 +15,13 @@
 
 import init.lge.shared.rc
 
+on init
+    # Stock Oreo adbd uses FunctionFS, supplied by the Android gadget.
+    # Keep the existing RSA authentication and USB compositions.
+    mkdir /dev/usb-ffs 0770 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+
 on fs
     mount_all fstab.vee3
 
