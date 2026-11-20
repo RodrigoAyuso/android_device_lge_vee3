@@ -49,9 +49,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # Vee3 LP5521 Home RGB light HAL.
 $(call inherit-product, device/lge/vee3/native-lights/product.mk)
 
-# CAD audio backend.
-$(call inherit-product, device/lge/vee3/audio.mk)
-
 # Oreo HIDL transports and Vee3 connectivity backends.
 $(call inherit-product, device/lge/vee3/connectivity/product.mk)
 
@@ -60,6 +57,3 @@ include device/lge/vee3/radio-compat/product.mk
 
 # Vee3 legacy camera and Oreo provider.
 $(call inherit-product, device/lge/vee3/native-camera/product.mk)
-
-# Host preopt, collector selection and early graphics startup.
-$(call inherit-product, device/lge/vee3/boot/product.mk)

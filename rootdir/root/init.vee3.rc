@@ -15,13 +15,6 @@
 
 import init.lge.shared.rc
 
-on init
-    # Stock Oreo adbd uses FunctionFS, supplied by the Android gadget.
-    # Keep the existing RSA authentication and USB compositions.
-    mkdir /dev/usb-ffs 0770 shell shell
-    mkdir /dev/usb-ffs/adb 0770 shell shell
-    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
-
 on fs
     mount_all fstab.vee3
 
@@ -95,9 +88,3 @@ service vee3ds /system/bin/sh /init.vee3ds.sh
     class main
     user root
     oneshot
-
-# Vee3 v7: request graphics after system properties and binder managers load.
-# The ramdisk property scopes this request without relying on build.prop at queue time.
-on post-fs && property:ro.lge.boot.graphics_early=1
-    start configstore-hal-1-0
-    start surfaceflinger
