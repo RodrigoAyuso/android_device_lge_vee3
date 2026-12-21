@@ -1,0 +1,9 @@
+# Device-specific fixes for the boot AVCs observed on vee3.
+# Only the existing GPU clock label, and only read access.
+allow { surfaceflinger bootanim system_server } sysfs_lge_gpu_clock:file { getattr open read };
+
+# Give the legacy sensor log the same dedicated type as sensord.err.
+# The common policy already grants lge_sensord access to that type.
+type_transition lge_sensord system_data_file:file lge_sensors_data_file "sensor.log";
+
+# No grants for generic sysfs/block_device, debugfs, or shell_data_file.

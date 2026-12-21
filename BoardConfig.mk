@@ -64,3 +64,9 @@ TARGET_LIBINIT_DEFINES_FILE := device/lge/vee3/init/init_vee3.cpp
 
 # Audio
 NEW_INPUT_AUDIO_HAL := true
+
+WITH_DEXPREOPT := true
+WITH_DEXPREOPT_PIC := true
+
+# V6.1 SELinux (vee3 only)
+BOARD_SEPOLICY_DIRS += device/lge/vee3/sepolicy-v61
