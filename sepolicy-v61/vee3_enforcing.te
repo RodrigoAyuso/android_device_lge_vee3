@@ -1,0 +1,43 @@
+# What the vee3 still needed to work with SELinux enforcing. Each rule comes from a
+# denial seen on the phone or from the code named here.
+
+
+# Partitions of the maker, mounted and checked by init.lge.shared.rc.
+type lge_vendor_block_device, dev_type;
+allow fsck lge_vendor_block_device:blk_file rw_file_perms;
+
+# init.lge.shared.rc turns tracing off before debugfs has its labels.
+allow init debugfs:file w_file_perms;
+
+# Coldboot asks each device again for its uevent.
+allow ueventd { sysfs_lge_sensors sysfs_lge_vibrator }:file { getattr w_file_perms };
+allow ueventd { sysfs_lge_sensors sysfs_lge_vibrator }:dir r_dir_perms;
+
+# sensord sets the mode of its files in a setgid directory.
+allow lge_sensord self:capability { fowner fsetid };
+# It also looks whether the process of its last run, whose number belongs to
+# another process by now, is still there. A refusal means the same as a missing one.
+dontaudit lge_sensord self:capability sys_ptrace;
+dontaudit lge_sensord domain:dir search;
+dontaudit lge_sensord domain:{ file lnk_file } r_file_perms;
+
+# sensors.vee3.so changes the mode of /data/misc/sensor.
+allow system_server lge_sensors_data_file:dir setattr;
+
+# libOmxVidEnc.so and libOmxH264Dec.so talk to the video tasks of the DSP.
+type lge_video_dsp_device, dev_type;
+allow { mediacodec mediaserver cameraserver } lge_video_dsp_device:chr_file rw_file_perms;
+
+# hci_qcomm_init asks the modem over ONCRPC which clock the Bluetooth chip uses.
+allow bluetooth lge_oncrpc_device:dir search;
+allow bluetooth lge_oncrpc_device:chr_file rw_file_perms;
+
+# fm_qsoc_patches_vee3 needs libqmi.so, which has text relocations.
+allow vee3_fm_loader system_file:file execmod;
+
+# Harmless: these only gather statistics or look for optional files.
+dontaudit untrusted_app sysfs_zram:dir search;
+dontaudit untrusted_app sysfs_zram:file r_file_perms;
+dontaudit priv_app cache_private_backup_file:dir getattr;
+dontaudit { system_app surfaceflinger bootanim } shell_data_file:dir search;
+dontaudit debuggerd app_data_file:file r_file_perms;

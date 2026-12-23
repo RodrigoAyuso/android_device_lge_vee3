@@ -1,0 +1,3 @@
+# Accelerometer (bma2x2) and compass (bmm050)
+genfscon sysfs /devices/virtual/input/input2 u:object_r:sysfs_lge_sensors:s0
+genfscon sysfs /devices/virtual/input/input3 u:object_r:sysfs_lge_sensors:s0
