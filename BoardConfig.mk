@@ -19,7 +19,11 @@ include device/lge/msm7x27a-common/BoardConfigCommon.mk
 include vendor/lge/vee3/BoardConfigVendor.mk
 
 # Kernel
-BOARD_KERNEL_CMDLINE := androidboot.hardware=vee3 androidboot.selinux=permissive
+BOARD_KERNEL_CMDLINE := androidboot.hardware=vee3
+# SELinux is enforcing. To look for denials: VEE3_SELINUX=permissive mka bootimage
+ifeq ($(VEE3_SELINUX),permissive)
+BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+endif
 TARGET_KERNEL_CONFIG := lineage_vee3_defconfig
 
 # Partitions
