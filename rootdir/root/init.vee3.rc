@@ -72,6 +72,12 @@ on boot
 
 # msm specific files that need to be created on /data
 on post-fs-data
+    # The recovery leaves these files without a label, and system_server may not delete them
+    rm /cache/recovery/.version
+    rm /cache/recovery/intent
+    rm /cache/recovery/recovery.fstab
+    rm /cache/recovery/storage.fstab
+
     # [NeutronDev03][neutrondev03@gmail.com] Let's flash some, shall we
     mkdir /data/misc/rgb 0664 system system
     chown system system /data/misc/rgb/lp5521_current.dat
