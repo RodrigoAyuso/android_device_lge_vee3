@@ -209,6 +209,80 @@ std::vector<std::string> modem_paths(bool* legacy) {
     return paths;
 }
 
+void scan(const char* buffer, size_t count, std::string* printable, Evidence* evidence) {
+    for (size_t i = 0; i < count; ++i) {
+        unsigned char c = static_cast<unsigned char>(buffer[i]);
+        if (c >= 32 && c <= 126) {
+            *printable += static_cast<char>(c);
+            if (printable->size() == 512) {
+                inspect(*printable, true, evidence);
+                printable->erase(0, 256);
+            }
+        } else {
+            if (printable->size() >= 7) inspect(*printable, true, evidence);
+            printable->clear();
+        }
+    }
+}
+
+// Reading the whole modem takes more than a second, so keep what the last scan found
+// and where. It is only trusted while that place still holds the same version.
+const char kModemCache[] = "/data/misc/vee3_modem";
+const size_t kChunk = 16384;
+const size_t kOverlap = 512;
+
+bool plain_token(const std::string& text) {
+    if (text.empty() || text.size() >= PROP_VALUE_MAX) return false;
+    for (size_t i = 0; i < text.size(); ++i)
+        if (!token_char(text[i])) return false;
+    return true;
+}
+
+bool load_modem_cache(int fd, Evidence* evidence) {
+    std::istringstream input(read_text(kModemCache, 4096));
+    off64_t offset = -1;
+    std::string anchor, kind, value;
+    Evidence cached;
+    bool complete = false;
+    if (!(input >> offset >> anchor) || offset < 0 || !plain_token(anchor)) return false;
+    while (input >> kind) {
+        if (kind == "end") { complete = true; break; }
+        if (!(input >> value) || !plain_token(value)) return false;
+        if (kind == "model") cached.models.insert(value);
+        else if (kind == "version") cached.versions.insert(value);
+        else return false;
+    }
+    if (!complete || cached.models.empty() || cached.versions.count(anchor) == 0) return false;
+    std::vector<char> buffer(kChunk + kOverlap);
+    ssize_t count = TEMP_FAILURE_RETRY(pread64(fd, &buffer[0], buffer.size(), offset));
+    if (count <= 0) return false;
+    Evidence found;
+    std::string printable;
+    scan(&buffer[0], static_cast<size_t>(count), &printable, &found);
+    inspect(printable, true, &found);
+    if (found.versions.count(anchor) == 0) return false;
+    evidence->models.insert(cached.models.begin(), cached.models.end());
+    evidence->versions.insert(cached.versions.begin(), cached.versions.end());
+    return true;
+}
+
+void save_modem_cache(off64_t offset, const std::string& anchor, const Evidence& evidence) {
+    std::ostringstream output;
+    output << offset << " " << anchor << "\n";
+    for (std::set<std::string>::const_iterator i = evidence.models.begin(); i != evidence.models.end(); ++i)
+        output << "model " << *i << "\n";
+    for (std::set<std::string>::const_iterator i = evidence.versions.begin(); i != evidence.versions.end(); ++i)
+        output << "version " << *i << "\n";
+    output << "end\n";
+    const std::string text = output.str();
+    // This fails in the first boot, before /data/misc exists; the next one tries again.
+    int fd = open(kModemCache, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) return;
+    if (TEMP_FAILURE_RETRY(write(fd, text.data(), text.size())) != static_cast<ssize_t>(text.size()))
+        ERROR("Vee3: unable to save %s\n", kModemCache);
+    close(fd);
+}
+
 void inspect_modem(const std::string& path, std::set<dev_t>* seen, Evidence* evidence) {
     int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd < 0) return;
@@ -217,11 +291,17 @@ void inspect_modem(const std::string& path, std::set<dev_t>* seen, Evidence* evi
         close(fd);
         return;
     }
+    if (load_modem_cache(fd, evidence)) {
+        close(fd);
+        return;
+    }
     const size_t limit = 128U * 1024U * 1024U;
     size_t total = 0;
-    char buffer[16384];
+    char buffer[kChunk];
     std::string printable;
     Evidence local;
+    std::string anchor;
+    off64_t anchor_offset = 0;
     bool complete = false;
     while (total < limit) {
         size_t wanted = limit - total;
@@ -230,19 +310,12 @@ void inspect_modem(const std::string& path, std::set<dev_t>* seen, Evidence* evi
         if (count < 0 && errno == EINTR) continue;
         if (count == 0) { complete = true; break; }
         if (count < 0) break;
+        const size_t start = total;
         total += static_cast<size_t>(count);
-        for (ssize_t i = 0; i < count; ++i) {
-            unsigned char c = static_cast<unsigned char>(buffer[i]);
-            if (c >= 32 && c <= 126) {
-                printable += static_cast<char>(c);
-                if (printable.size() == 512) {
-                    inspect(printable, true, &local);
-                    printable.erase(0, 256);
-                }
-            } else {
-                if (printable.size() >= 7) inspect(printable, true, &local);
-                printable.clear();
-            }
+        scan(buffer, static_cast<size_t>(count), &printable, &local);
+        if (anchor.empty() && !local.versions.empty()) {
+            anchor = *local.versions.begin();
+            anchor_offset = start > kOverlap ? start - kOverlap : 0;
         }
     }
     if (total == limit) {
@@ -255,6 +328,7 @@ void inspect_modem(const std::string& path, std::set<dev_t>* seen, Evidence* evi
         return;
     }
     inspect(printable, true, &local);
+    if (!anchor.empty() && !local.models.empty()) save_modem_cache(anchor_offset, anchor, local);
     evidence->models.insert(local.models.begin(), local.models.end());
     evidence->versions.insert(local.versions.begin(), local.versions.end());
 }
