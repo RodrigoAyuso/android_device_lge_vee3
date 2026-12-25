@@ -72,5 +72,5 @@ NEW_INPUT_AUDIO_HAL := true
 WITH_DEXPREOPT := true
 WITH_DEXPREOPT_PIC := true
 
-# V6.1 SELinux (vee3 only)
-BOARD_SEPOLICY_DIRS += device/lge/vee3/sepolicy-v61
+# SELinux
+BOARD_SEPOLICY_DIRS += device/lge/vee3/sepolicy
