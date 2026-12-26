@@ -1,2 +1,3 @@
 # Unified product registration for lunch and breakfast/brunch.
-PRODUCT_MAKEFILES := lineage_vee3:$(LOCAL_DIR)/lineage.mk
+PRODUCT_MAKEFILES := \
+    $(LOCAL_DIR)/omni_vee3.mk

@@ -49,7 +49,10 @@
 #include <android-base/logging.h>
 #include <android-base/properties.h>
 
+// Android 9 dropped this header and moved the hook to android::init.
+#if __has_include("vendor_init.h")
 #include "vendor_init.h"
+#endif
 #include "property_service.h"
 
 using android::base::GetProperty;
@@ -276,6 +279,9 @@ void override_property(const char* name, const std::string& value) {
 
 }  // namespace
 
+namespace android {
+namespace init {
+
 void vendor_load_properties() {
     Evidence evidence;
     std::string source = "bootloader";
@@ -340,3 +346,6 @@ void vendor_load_properties() {
               << " source=" << source << " status=" << status
               << " firmware_candidates=" << evidence.versions.size();
 }
+
+}  // namespace init
+}  // namespace android
