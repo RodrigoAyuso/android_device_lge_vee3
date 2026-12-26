@@ -69,8 +69,11 @@ TARGET_LIBINIT_DEFINES_FILE := device/lge/vee3/init/init_vee3.cpp
 # Audio
 NEW_INPUT_AUDIO_HAL := true
 
+# crDroid turns this off, and then the first boot takes half an hour. It does not build
+# dex2oatd either, the debug version that does this by default.
 WITH_DEXPREOPT := true
 WITH_DEXPREOPT_PIC := true
+USE_DEX2OAT_DEBUG := false
 
 # SELinux
 BOARD_SEPOLICY_DIRS += device/lge/vee3/sepolicy
